@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>AUTO MARKET</title>
+
+<style>
+
+body{
+  margin:0;
+  background:#3a3a3a;
+  color:white;
+  font-family:Arial;
+}
+
+header{
+  background:black;
+  padding:20px 40px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo{
+  color:#00ff88;
+  font-size:30px;
+  font-weight:bold;
+}
+
+.hero{
+  text-align:center;
+  padding:60px 20px;
+}
+
+.hero h1{
+  font-size:50px;
+}
+
+.hero p{
+  color:#ccc;
+}
+
+#brands,
+#models,
+#parts{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:20px;
+  padding:20px;
+}
+
+button{
+  background:#00ff88;
+  border:none;
+  padding:15px 25px;
+  border-radius:12px;
+  cursor:pointer;
+  font-size:16px;
+  font-weight:bold;
+  transition:0.3s;
+}
+
+button:hover{
+  transform:scale(1.05);
+}
+
+.card{
+  width:260px;
+  background:#1a1a1a;
+  border-radius:15px;
+  padding:15px;
+}
+
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+.price{
+  color:#00ff88;
+  font-size:24px;
+  margin-top:10px;
+  font-weight:bold;
+}
+
+.buy{
+  width:100%;
+  margin-top:15px;
+}
+
+h2{
+  text-align:center;
+  margin-top:30px;
+}
+
+#models-section,
+#parts-section{
+  display:none;
+}
+
+.back{
+  text-align:center;
+  margin-top:20px;
+}
+
+.back button{
+  background:#555;
+  color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">AUTO MARKET</div>
+  <div>Каталог</div>
+</header>
+
+<div class="hero">
+  <h1>Автозапчасти</h1>
+  <p>Hyundai • Toyota • Kia</p>
+</div>
+
+<div id="brands-section">
+
+<h2>Марки</h2>
+
+<div id="brands"></div>
+
+</div>
+
+<div id="models-section">
+
+<div class="back">
+<button onclick="backBrands()">← Назад</button>
+</div>
+
+<h2>Модели</h2>
+
+<div id="models"></div>
+
+</div>
+
+<div id="parts-section">
+
+<div class="back">
+<button onclick="backModels()">← Назад</button>
+</div>
+
+<h2>Запчасти</h2>
+
+<div id="parts"></div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs
+}
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyASDTxSQXho3YlrrY7MmRWSWghoBObOK5w",
+  authDomain: "auto-market-9a5ba.firebaseapp.com",
+  projectId: "auto-market-9a5ba",
+  storageBucket: "auto-market-9a5ba.firebasestorage.app",
+  messagingSenderId: "200743820032",
+  appId: "1:200743820032:web:18543cb186c15955e1b1e5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const brandsDiv = document.getElementById("brands");
+const modelsDiv = document.getElementById("models");
+const partsDiv = document.getElementById("parts");
+
+let allParts = [];
+let currentBrand = "";
+let currentModel = "";
+
+async function loadData(){
+
+  const snapshot = await getDocs(collection(db,"parts"));
+
+  allParts = [];
+
+  snapshot.forEach((doc)=>{
+
+    allParts.push(doc.data());
+
+  });
+
+  loadBrands();
+
+}
+
+function loadBrands(){
+
+  brandsDiv.innerHTML = "";
+
+  const brands = [...new Set(allParts.map(item => item.brand))];
+
+  brands.forEach((brand)=>{
+
+    const btn = document.createElement("button");
+
+    btn.innerText = brand;
+
+    btn.onclick = ()=>{
+
+      currentBrand = brand;
+
+      loadModels();
+
+    };
+
+    brandsDiv.appendChild(btn);
+
+  });
+
+}
+
+function loadModels(){
+
+  document.getElementById("brands-section").style.display = "none";
+
+  document.getElementById("models-section").style.display = "block";
+
+  modelsDiv.innerHTML = "";
+
+  const models = [
+    ...new Set(
+      allParts
+      .filter(item => item.brand === currentBrand)
+      .map(item => item.model)
+    )
+  ];
+
+  models.forEach((model)=>{
+
+    const btn = document.createElement("button");
+
+    btn.innerText = model;
+
+    btn.onclick = ()=>{
+
+      currentModel = model;
+
+      loadParts();
+
+    };
+
+    modelsDiv.appendChild(btn);
+
+  });
+
+}
+
+function loadParts(){
+
+  document.getElementById("models-section").style.display = "none";
+
+  document.getElementById("parts-section").style.display = "block";
+
+  partsDiv.innerHTML = "";
+
+  const filtered = allParts.filter(item => {
+
+    return (
+      item.brand === currentBrand &&
+      item.model === currentModel
+    );
+
+  });
+
+  filtered.forEach((part)=>{
+
+    const card = document.createElement("div");
+
+    card.className = "card";
+
+    card.innerHTML = `
+      <img src="${part.image}" />
+
+      <h3>${part.name}</h3>
+
+      <div class="price">
+        ${part.price} ₸
+      </div>
+
+      <a href="https://wa.me/77775097606" target="_blank">
+        <button class="buy">
+          WhatsApp</button>
+      </a>
+    `;
+
+    partsDiv.appendChild(card);
+
+  });
+
+}
+
+window.backBrands = function(){
+
+  document.getElementById("brands-section").style.display = "block";
+
+  document.getElementById("models-section").style.display = "none";
+
+}
+
+window.backModels = function(){
+
+  document.getElementById("models-section").style.display = "block";
+
+  document.getElementById("parts-section").style.display = "none";
+
+}
+
+loadData();
+
+</script>
+
+</body>
+</html>
